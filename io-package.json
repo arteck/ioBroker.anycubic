@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "anycubic",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "news": {
+      "0.0.2": {
+        "en": "first release",
+        "de": "erste Version",
+        "ru": "первый релиз",
+        "pt": "1ª versão",
+        "nl": "eerste release",
+        "fr": "premier album",
+        "it": "prima uscita",
+        "es": "primera versión",
+        "pl": "pierwsze wydanie",
+        "uk": "перший випуск",
+        "zh-cn": "首次发布"
+      },
       "0.0.1": {
         "en": "init",
         "de": "init"
@@ -104,8 +117,8 @@
     "webUIServer": "",
     "webUIPort": 4409
   },
-  "protectedNative": [ ],
-  "encryptedNative": [ ],
+  "protectedNative": [],
+  "encryptedNative": [],
   "objects": [],
   "instanceObjects": [
     {

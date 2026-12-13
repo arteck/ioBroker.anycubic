@@ -18,8 +18,7 @@
 you nedd the [rinkahals](https://github.com/rinkhals-community/Rinkhals/) addon on your Printer
 
 ## Changelog
-
-### **WORK IN PROGRESS**
+### 0.0.2 (2026-12-13)
 * (arteck) first release
 
 ## License
