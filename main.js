@@ -48,6 +48,7 @@ class anycubic extends core.Adapter {
         this._stateBuffer = new Map();
         this._flushInterval = null;
         this._lastEnergyVal = undefined;
+        this._connectInfoEnabled = false; // mirrors state info.connectionInfo
 
         // Centralised error sources → info.dataError is composed from all active ones
         this.on('ready', () => {
@@ -91,6 +92,24 @@ class anycubic extends core.Adapter {
 
         // Command-States anlegen (unabhängig von der Drucker-Konfiguration)
         await this.command.createCommandStates();
+
+        // Schalter für die Verbindungs-Analyse-Logs (info.connectionInfo)
+        await this.setObjectNotExistsAsync('info.connectionInfo', {
+            type: 'state',
+            common: {
+                name: 'Connection analysis logging',
+                desc: 'true = write connection analysis messages to the log (info level)',
+                type: 'boolean',
+                role: 'switch',
+                read: true,
+                write: true,
+                def: false,
+            },
+            native: {},
+        });
+        const connectInfoState = await this.getStateAsync('info.connectionInfo');
+        this._connectInfoEnabled = connectInfoState ? connectInfoState.val === true : false;
+        await this.subscribeStatesAsync('info.connectionInfo');
 
         // WebSocket-Verbindung
         if (!this.config.wsServerIP) {
@@ -662,7 +681,26 @@ class anycubic extends core.Adapter {
         );
     }
 
+    /**
+     * Writes a connection analysis message to the log (info level) while
+     * state info.connectionInfo is true; suppressed otherwise.
+     *
+     * @param {string} msg - Message to log.
+     */
+    connectInfo(msg) {
+        if (this._connectInfoEnabled) {
+            this.log.info(msg);
+        }
+    }
+
     async onStateChange(id, state) {
+        if (id === `${this.namespace}.info.connectionInfo`) {
+            this._connectInfoEnabled = !!state && state.val === true;
+            if (state && !state.ack) {
+                await this.setStateAsync('info.connectionInfo', { val: this._connectInfoEnabled, ack: true });
+            }
+            return;
+        }
         // Energy state changes must be processed regardless of ack flag,
         // because external device adapters (e.g. Shelly) send updates with ack: true.
         if (this.energyId && id === this.energyId) {
@@ -672,7 +710,7 @@ class anycubic extends core.Adapter {
             this._lastEnergyVal = state ? state.val : undefined;
 
             if (state && state.val === true) {
-                this.log.debug(`Energy state changed to true - (re)starting printer connection`);
+                this.connectInfo(`<anycubic> Energy state changed to true - (re)starting printer connection`);
                 obj102_done = false;
 
                 // Close existing connection first
@@ -727,7 +765,7 @@ class anycubic extends core.Adapter {
             }
 
             if (state && state.val === false) {
-                this.log.debug(`Energy state changed to false - closing websocket connection`);
+                this.connectInfo(`<anycubic> Energy state changed to false - closing websocket connection`);
                 obj102_done = false;
                 this.setStateChanged('info.connection', false, true);
 
